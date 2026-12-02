@@ -11,14 +11,18 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx2
 from mcp import Client, StdioServerParameters
 from mcp.client.extension import advertise
+from mcp.client.streamable_http import streamable_http_client
 from mcp.types import Request, RequestParams, Result
 from yamcps import RagContext
 from yamcps.connectors import load
+from yamcps.onboarding import initialize_vault
 from yamcps.rag import Document, Index
 from yamcps.server import create_server
 from yamcps.skills import GetSkillParams
+from yamcps.vault import Vault
 
 from yamcps_extras import ExtrasConnector
 
@@ -176,6 +180,13 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_http(self):
+        # yamcps >= 0.4.2 refuses to serve HTTP without a Bearer token in the vault.
+        token = "extras-integration-test-token"
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        vault = Vault(Path(directory.name) / "vault", Path(directory.name) / "key")
+        initialize_vault(vault)
+        vault.set("yamcps-server", "bearer-token", token)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -191,6 +202,10 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 "http",
                 "--port",
                 str(port),
+                "--vault",
+                str(vault.path),
+                "--key-file",
+                str(vault.key_file),
                 stdout=output,
                 stderr=output,
             )
@@ -198,7 +213,8 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 async with asyncio.timeout(15):
                     while True:
                         if process.returncode is not None:
-                            self.fail("Extras HTTP process exited")
+                            output.seek(0)
+                            self.fail(f"Extras HTTP process exited: {output.read().decode()}")
                         try:
                             _, writer = await asyncio.open_connection("127.0.0.1", port)
                             writer.close()
@@ -206,7 +222,14 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
                             break
                         except OSError:
                             await asyncio.sleep(0.05)
-                await self.exercise(f"http://127.0.0.1:{port}/mcp")
+                async with httpx2.AsyncClient(
+                    headers={"Authorization": f"Bearer {token}"}
+                ) as http_client:
+                    await self.exercise(
+                        streamable_http_client(
+                            f"http://127.0.0.1:{port}/mcp", http_client=http_client
+                        )
+                    )
             finally:
                 if process.returncode is None:
                     process.terminate()

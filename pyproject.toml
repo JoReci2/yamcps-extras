@@ -10,10 +10,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["yamcps[dev]>=0.4.0,<0.5"]
+dependencies = ["yamcps>=0.4.0,<0.6"]
 
 [project.optional-dependencies]
-dev = ["ruff", "mypy", "build", "hatchling", "hatch-vcs>=0.4,<1", "editables", "coverage", "bandit", "radon", "packaging>=24", "twine"]
+dev = ["yamcps[dev]>=0.4.0,<0.6", "ruff", "mypy", "build", "hatchling", "hatch-vcs>=0.4,<1", "editables", "coverage", "bandit", "radon", "packaging>=24", "twine"]
 
 [project.entry-points."yamcps.connectors"]
 extras = "yamcps_extras:ExtrasConnector"

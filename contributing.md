@@ -16,7 +16,7 @@ rester cohérents avec ceux appliqués ici.
 
 ## Préparer son environnement
 
-Python ≥3.12 et `yamcps>=0.4.0,<0.5` sont requis. La version de référence pour
+Python ≥3.12 et `yamcps>=0.4.0,<0.6` sont requis. La version de référence pour
 valider les contrats et les exemples embarqués est la stable PyPI `yamcps==0.4.0`.
 Depuis la racine du dépôt :
 
@@ -31,9 +31,9 @@ Depuis la racine du dépôt :
 Utiliser obligatoirement ce `.venv`, y compris sans activation du shell.
 Sous Windows, employer `.venv\Scripts\python.exe`. Vérifier son interpréteur
 avant exécution et signaler tout échec sans installer globalement. Les outils de
-contribution propres à Extras sont déclarés dans l’extra `dev`. Toute installation
-de `yamcps-extras`, même sans extra, installe aussi automatiquement les dépendances
-de `yamcps[dev]`. Le moteur est une dépendance installée, sans nécessité de cloner
+contribution propres à Extras sont déclarés dans l’extra `dev`, qui inclut aussi
+`yamcps[dev]`. Une installation de `yamcps-extras` sans extra n’installe que le moteur
+`yamcps`, sans outil de développement. Le moteur est une dépendance installée, sans nécessité de cloner
 son dépôt ou ses plugins de démonstration.
 Aucun extra RAG ni modèle téléchargé n’est nécessaire pour travailler sur Extras.
 

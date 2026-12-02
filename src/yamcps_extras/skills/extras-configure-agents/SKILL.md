@@ -49,7 +49,7 @@ ressources en lecture ; découverte, écriture et validation locales dépendent 
 ## Périmètre et skills de référence
 
 Ce skill cible exclusivement un plugin yamcps indépendant, métier ou de skills,
-avec yamcps `>=0.4.0,<0.5`. Il ne configure pas un projet générique ni le moteur.
+avec yamcps `>=0.4.0,<0.6`. Il ne configure pas un projet générique ni le moteur.
 Pour un dossier neuf, utiliser l’objectif explicite de création d’un plugin
 comme contexte, sans exiger un manifeste ou un entry point déjà présent. Si le
 projet existant ne correspond pas à ce périmètre, expliquer la limite avant la

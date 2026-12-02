@@ -53,7 +53,7 @@ testés ou installés. Un client distant n’installe pas le plugin sur le serve
 ## Versions cibles et prérequis
 
 Les recettes ciblent yamcps 0.4.1, Python ≥3.12 et `mcp>=2.3,<3`.
-Pour une création avec ces recettes, déclarer `yamcps>=0.4.1,<0.5` ; un plugin
+Pour une création avec ces recettes, déclarer `yamcps>=0.4.1,<0.6` ; un plugin
 existant limité aux contrats 0.4.0 peut conserver son minimum. Les commandes
 et paramètres propres à 0.4.1 exigent cette version sur la machine de l’opérateur.
 Ces versions sont des cibles de compatibilité, pas une affirmation sur la dernière
