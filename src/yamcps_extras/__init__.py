@@ -19,6 +19,7 @@ class ExtrasConnector:
     """Supply static skills through the existing yamcps catalog."""
 
     id = "extras"
+    api_version = 1
 
     def register(self, server: MCPServer) -> None:
         """Leave tool and prompt registration empty; the core serves skill resources.

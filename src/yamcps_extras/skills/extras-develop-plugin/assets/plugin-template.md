@@ -89,6 +89,7 @@ class WeatherConnector:
     """Expose a local status tool and a bundled usage skill."""
 
     id = "weather"
+    api_version = 1
 
     def skill_roots(self) -> Iterable[Path]:
         """Return the installed skill directory.
@@ -710,6 +711,7 @@ from yamcps import ConfigSpec, ConnectorConfigs, ConnectorSecrets, SecretSpec
 
 class ArrConnector:
     id = "arr"
+    api_version = 1
 
     def required_configs(self) -> list[ConfigSpec]:
         """Declare the mandatory explicit service selection."""
