@@ -51,10 +51,11 @@ ConnectorConfigs, SecretSpec, ConnectorSecrets, RagConfig, RagContext`.
 Pour la composition et les tests : `from yamcps.server import create_server`.
 Depuis yamcps 0.5.0, `yamcps.testing` fournit serveur et client en mémoire, faux coffre
 et `assert_plugin_contract(id)` pour vérifier ce contrat dans les tests du plugin.
-`yamcps connectors search <terme>` trouve les plugins `yamcps-*` publiés sur les dépôts
+`yamcps plugin search <terme>` trouve les plugins `yamcps-*` publiés sur les dépôts
 configurés pour pip (PyPI ou dépôt interne) : publier un wheel `yamcps-<id>`, déclarer
 `yamcps` avec sa plage dans `dependencies` et le mot-clé `yamcps-api-<n>` assorti à
 `api_version`.
+`yamcps plugin install <id>` l'installe avec pip en gardant la version de yamcps en cours.
 Pour les documents, l’index natif et le contrat de backend :
 `from yamcps.rag import Document, Index, RetrievalIndex`.
 Depuis yamcps 0.3.0, `RagConfig(index_factory=...)` permet un backend détenu par le
