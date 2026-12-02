@@ -93,6 +93,7 @@ le contrat minimal plutôt qu’inventer une API ou un package RAG séparé.
 6. **Valider et corriger.** Exécuter la procédure de validation de l’asset : entry
    point, tests unittest/MCP mémoire et stdio, contrôles Python, couverture >80 %,
    wheel/sdist et installation du wheel hors sources sans PYTHONPATH vers le projet.
+   Avec yamcps ≥ 0.5.0, vérifier le contrat avec `yamcps.testing.assert_plugin_contract`.
    Tester HTTP sur loopback si ce transport est concerné, ainsi que collisions,
    erreurs et régressions pertinentes. En cas d’échec, identifier sa cause, revenir
    à l’étape 3 ou 4, puis relancer les contrôles affectés. Ne pas compter zéro test

@@ -174,6 +174,36 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
+### Recette : kit de test `yamcps.testing` (yamcps 0.5.0)
+
+À partir de yamcps 0.5.0, `yamcps.testing` remplace les fixtures écrites à la main.
+Relever alors la borne basse (`yamcps>=0.5.0,<0.6`) et ajouter ce test, en gardant
+le test stdio ci-dessus :
+
+```python
+import unittest
+
+from yamcps.testing import assert_plugin_contract, connect, create_test_server
+
+
+class WeatherContractTests(unittest.IsolatedAsyncioTestCase):
+    async def test_contract(self):
+        # Entry point et id, factory sans argument, hooks synchrones, skills sans
+        # symlink, outils et prompts préfixés, aucun appel réseau à l'import.
+        await assert_plugin_contract("weather")
+
+    async def test_status(self):
+        async with connect(create_test_server("weather")) as client:
+            self.assertEqual(await client.call_tool("weather_status"), {"result": "ready"})
+            self.assertIn("weather_status", await client.read_text("skill://weather-use/SKILL.md"))
+```
+
+Passer des valeurs fictives avec `secrets={"api-token": "fake-test-token"}` et
+`configs={...}` à `assert_plugin_contract`, ou `secrets={"weather": {...}}` à
+`create_test_server`. `create_fake_vault(dossier, {"weather": {...}})` crée un vrai
+coffre de test ; `rag_dir=` isole les bases RAG. Le serveur de test ne lit ni
+l'environnement, ni `~/.config/yamcps`, ni le coffre de l'utilisateur.
+
 Le skill n'est pas installé dans le client par ce projet. `skill_roots()` retourne
 une racine par skill ; nom YAML et nom de dossier sont identiques, en minuscules
 kebab-case, préfixés par `weather-`, de 64 caractères maximum. Chaque racine doit

@@ -48,6 +48,8 @@ Sans accès au runtime distant, faire vérifier cette compatibilité par son op�
 Les imports des capacités sont publics : `from yamcps import ConfigSpec,
 ConnectorConfigs, SecretSpec, ConnectorSecrets, RagConfig, RagContext`.
 Pour la composition et les tests : `from yamcps.server import create_server`.
+Depuis yamcps 0.5.0, `yamcps.testing` fournit serveur et client en mémoire, faux coffre
+et `assert_plugin_contract(id)` pour vérifier ce contrat dans les tests du plugin.
 Pour les documents, l’index natif et le contrat de backend :
 `from yamcps.rag import Document, Index, RetrievalIndex`.
 Depuis yamcps 0.3.0, `RagConfig(index_factory=...)` permet un backend détenu par le
