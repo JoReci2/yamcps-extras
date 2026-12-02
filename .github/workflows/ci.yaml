@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks (Python ${{ matrix.python-version }}, latest yamcps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # hatch-vcs needs the tags and full history to compute the version.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install yamcps-extras and validation tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]'
+          python -m pip show yamcps | grep -E '^(Name|Version):'
+      - name: Ruff format
+        run: ruff format --check src tests .github/workflows
+      - name: Ruff lint
+        run: ruff check src tests .github/workflows
+      - name: Mypy (strict)
+        run: mypy src .github/workflows
+      - name: Radon complexity (informational)
+        run: radon cc src .github/workflows -s -a
+      - name: Bandit full report (informational)
+        run: bandit -r src .github/workflows --exit-zero
+      - name: Bandit (fail on medium severity or higher)
+        run: bandit -r src .github/workflows --severity-level medium
+      - name: Tests with coverage
+        run: |
+          coverage run --source=yamcps_extras,.github/workflows -m unittest discover -s tests -p 'test_*.py'
+          coverage report --show-missing --fail-under=81
+      - name: Whitespace errors
+        if: github.event_name == 'pull_request'
+        run: git diff --check "origin/${{ github.base_ref }}...HEAD"
+
+  compat:
+    name: Tests (yamcps ${{ matrix.yamcps }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The yamcps main branch is an early warning for the next minor release: a
+    # failure there is reported without blocking the PR.
+    continue-on-error: ${{ matrix.yamcps == 'main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - yamcps: '0.4.0'
+            spec: 'yamcps[dev]==0.4.0'
+          - yamcps: 'main'
+            spec: 'yamcps[dev] @ git+https://github.com/JoReci2/yamcps@main'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install yamcps-extras against yamcps ${{ matrix.yamcps }}
+        env:
+          YAMCPS_SPEC: ${{ matrix.spec }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]' "$YAMCPS_SPEC"
+          python -m pip show yamcps | grep -E '^(Name|Version):'
+      - name: Tests
+        run: python -m unittest discover -s tests -p 'test_*.py'
+
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: python -m pip install build twine
+      # python -m build builds the wheel from the sdist, which proves the sdist
+      # rebuilds without Git.
+      - name: Build sdist and wheel
+        run: python -m build --outdir dist .
+      - name: Check package metadata
+        run: python -m twine check --strict dist/*
+      - name: Smoke test the wheel outside the repository
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-venv"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel-venv/bin/yamcps connectors list | grep -E '^extras\b'
+          wheel-venv/bin/python - <<'EOF'
+          from importlib.metadata import entry_points
+
+          eps = [e for e in entry_points(group="yamcps.connectors") if e.name == "extras"]
+          assert len(eps) == 1, eps
+          roots = list(eps[0].load()().skill_roots())
+          assert len(roots) == 6, roots
+          missing = [r for r in roots if not (r / "SKILL.md").is_file()]
+          assert not missing, f"SKILL.md missing from the wheel: {missing}"
+          print(f"{len(roots)} skills bundled in the wheel")
+          EOF

@@ -84,6 +84,7 @@ from mcp.types import ToolAnnotations
 
 logger = logging.getLogger("yamcps.connectors.weather")
 
+
 class WeatherConnector:
     """Expose a local status tool and a bundled usage skill."""
 
@@ -139,6 +140,7 @@ from importlib.metadata import entry_points
 from mcp import Client, StdioServerParameters
 from yamcps.server import create_server
 
+
 class WeatherTests(unittest.IsolatedAsyncioTestCase):
     def test_installed_entry_point(self):
         entries = [e for e in entry_points(group="yamcps.connectors") if e.name == "weather"]
@@ -166,6 +168,7 @@ class WeatherTests(unittest.IsolatedAsyncioTestCase):
                 args=["-m", "yamcps", "serve", "--connector", "weather"],
             )
         )
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -254,6 +257,7 @@ def required_configs(self) -> list[ConfigSpec]:
     """Declare the nonsecret service endpoint."""
     return [ConfigSpec("endpoint", "URL sans identifiants", default="http://localhost")]
 
+
 def configure_configs(self, configs: ConnectorConfigs) -> None:
     """Receive the endpoint before registration.
 
@@ -262,9 +266,11 @@ def configure_configs(self, configs: ConnectorConfigs) -> None:
     """
     self.endpoint = configs.require("endpoint")
 
+
 def required_secrets(self) -> list[SecretSpec]:
     """Declare the API token without its value."""
     return [SecretSpec("api-token", "Token du service météo")]
+
 
 def configure(self, secrets: ConnectorSecrets) -> None:
     """Receive masked credentials before registration.
@@ -375,9 +381,11 @@ def required_configs(self) -> list[ConfigSpec]:
     """Declare the explicit operating mode."""
     return [ConfigSpec("mode", "public ou private", default="public")]
 
+
 def required_secrets(self) -> list[SecretSpec]:
     """Declare the complete credential catalogue."""
     return [SecretSpec("api-token", "Token du service météo")]
+
 
 def required_secrets_for_configs(self, configs: ConnectorConfigs) -> list[SecretSpec]:
     """Select credentials from resolved settings before injection.
@@ -396,6 +404,7 @@ def required_secrets_for_configs(self, configs: ConnectorConfigs) -> list[Secret
         raise ValueError("Unsupported weather mode")
     return self.required_secrets() if mode == "private" else []
 
+
 def configure(self, secrets: ConnectorSecrets) -> None:
     """Retain scoped credentials until configuration injection.
 
@@ -403,6 +412,7 @@ def configure(self, secrets: ConnectorSecrets) -> None:
         secrets: Connector-scoped credentials.
     """
     self.secrets = secrets
+
 
 def configure_configs(self, configs: ConnectorConfigs) -> None:
     """Configure the selected operating mode.
@@ -431,6 +441,7 @@ Imports publics : `from yamcps import RagConfig, RagContext` et
 def rag_config(self) -> RagConfig:
     """Declare lazy lexical retrieval for this connector."""
     return RagConfig()
+
 
 def configure_rag(self, context: RagContext) -> None:
     """Retain the context without loading an index or model.
@@ -546,9 +557,11 @@ from pathlib import Path
 from yamcps import RagConfig
 from yamcps.rag import Index, RetrievalIndex
 
+
 def weather_index(path: Path) -> RetrievalIndex:
     """Construct the backend without opening storage or loading a model."""
     return Index(path, source_namespace="weather")
+
 
 # À retourner depuis rag_config(), également pour le script d'ingestion :
 config = RagConfig(index_factory=weather_index)
@@ -663,6 +676,7 @@ Exemple à intégrer à un connecteur unique `arr` (implémenter aussi
 
 ```python
 from yamcps import ConfigSpec, ConnectorConfigs, ConnectorSecrets, SecretSpec
+
 
 class ArrConnector:
     id = "arr"
