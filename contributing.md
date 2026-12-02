@@ -54,7 +54,7 @@ cibles, y compris les outils de construction et `editables`. Utiliser
 | `src/yamcps_extras/skills/` | Instructions, modèles et références publiés comme ressources MCP |
 | `tests/test_extras.py` | Découverte, catalogue, routage, recettes et intégrations MCP |
 | `tests/test_release.py` | Validation des archives et des versions de publication |
-| `.github/workflows/` | Workflow de publication et vérificateur des distributions |
+| `.github/workflows/` | CI des PR (`ci.yaml`), workflow de publication et vérificateur des distributions |
 
 `register()` n’ajoute aucun outil ni prompt. `skill_roots()` retourne une racine
 par skill, relative au module installé et indépendante du répertoire courant.
@@ -243,9 +243,22 @@ environnement distinct. Lancer les tests depuis un répertoire extérieur au dé
 sans `PYTHONPATH` vers les sources ; vérifier les transports MCP concernés.
 La construction doit aussi réussir depuis le sdist sans Git.
 
-Les contrôles de développement restent locaux ; le workflow actuel assure la
-construction et la publication de release, sans exécuter toute la suite qualité.
-Ne pas présenter une vérification manuelle comme une garantie imposée par la CI.
+### Intégration continue
+
+Le workflow `.github/workflows/ci.yaml` s’exécute sur chaque PR vers `main`, sur
+chaque push sur `main` et à la demande. Il reprend les vérifications ci-dessus :
+
+| Job | Contenu |
+| --- | --- |
+| `checks` | Python 3.12 et 3.13 avec la dernière `yamcps` publiée : Ruff (format et lint), mypy strict, Radon et rapport Bandit informatifs, Bandit bloquant dès la sévérité moyenne, tests avec couverture ≥81 %, `git diff --check` |
+| `compat` | Tests avec la borne basse `yamcps==0.4.0` (bloquant) et la branche `main` du moteur (signalé sans bloquer, pour anticiper la prochaine version mineure) |
+| `build` | wheel et sdist (le wheel est construit depuis le sdist, donc sans Git), `twine check --strict`, puis installation du wheel dans un environnement vierge hors du dépôt et vérification de l’entry point et des six `SKILL.md` |
+
+Lancer quand même les contrôles localement avant de pousser. La CI ne couvre pas
+le test croisé optionnel avec `yamcps-docs`, ni l’exécution de la suite complète
+depuis le wheel installé, ni la validation de release faite par `verify_release.py`
+au moment de la publication. Lors d’un relèvement des bornes de `yamcps`, mettre à
+jour la version minimale testée par le job `compat`.
 
 ## Proposer une modification
 
