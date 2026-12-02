@@ -102,7 +102,7 @@ Garder `.venv/` hors de Git et des distributions.
 
 ## Conventions
 
-- Python ≥3.12 ; dépendance moteur `yamcps>=0.4.0,<0.5`. Respecter la configuration
+- Python ≥3.12 ; dépendance moteur `yamcps>=0.4.0,<0.6`. Respecter la configuration
   existante du plugin ; signaler les incompatibilités avant de changer ses règles.
 - Suivre PEP 8 ; utiliser Ruff pour le formatage automatique et le lint, avec une
   longueur de ligne de 100 caractères. Mypy strict sur le code.

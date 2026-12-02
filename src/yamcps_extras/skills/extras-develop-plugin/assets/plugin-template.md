@@ -49,7 +49,7 @@ name = "yamcps-weather"
 version = "0.1.0"
 description = "Example standalone yamcps connector"
 requires-python = ">=3.12"
-dependencies = ["yamcps>=0.4.1,<0.5"]
+dependencies = ["yamcps>=0.4.1,<0.6"]
 
 [project.optional-dependencies]
 dev = ["build", "hatchling", "editables", "ruff", "mypy", "coverage", "bandit", "radon"]
@@ -743,6 +743,6 @@ valeur du coffre ; sa réactivation réutilise les secrets existants au démarra
 L'assistant explicite permet toujours de les conserver ou de les remplacer.
 
 Redémarrer après modification : aucun changement dynamique à chaud.
-Un plugin utilisant ce hook doit déclarer `yamcps>=0.4.0,<0.5` ; ce contrat n'est
+Un plugin utilisant ce hook doit déclarer `yamcps>=0.4.0,<0.6` ; ce contrat n'est
 pas disponible dans yamcps 0.3.0. Ce minimum reste valable avec le moteur 0.4.1 ;
 les commandes d’édition introduites en 0.4.1 exigent cette dernière version.

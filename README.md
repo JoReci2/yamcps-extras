@@ -9,7 +9,7 @@ fichiers du client. Voir [contributing.md](contributing.md) pour les contrôles.
 
 ## Quickstart
 
-Python ≥ 3.12 et yamcps ≥ 0.4.0, < 0.5 requis. Depuis ce dépôt, dans un
+Python ≥ 3.12 et yamcps ≥ 0.4.0, < 0.6 requis. Depuis ce dépôt, dans un
 environnement activé :
 
 ```sh
@@ -19,9 +19,9 @@ yamcps connectors list
 yamcps serve --connector extras
 ```
 
-L’installation de `yamcps-extras` installe automatiquement `yamcps[dev]`, y compris
-les outils de développement du moteur. L’extra `yamcps-extras[dev]` ajoute les
-outils de contribution propres à ce dépôt.
+L’installation de `yamcps-extras` installe uniquement le moteur `yamcps`, sans outil
+de développement. L’extra `yamcps-extras[dev]` ajoute `yamcps[dev]` et les outils de
+contribution propres à ce dépôt.
 
 Commencer par `skill://extras-configure-agents/SKILL.md`, puis son modèle via
 `resources/read`, pour créer le fichier de consignes reconnu par le client

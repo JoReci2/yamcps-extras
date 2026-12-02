@@ -14,7 +14,7 @@ Utiliser `.venv/bin/python` (Windows : `.venv\Scripts\python.exe`) ;
 réserver le Python système à la création de l’environnement.
 
 Référence de ce guide : yamcps **0.4.1**, Python ≥ 3.12 et SDK `mcp>=2.3,<3`.
-Pour un nouveau projet ciblant ces recettes, déclarer `yamcps>=0.4.1,<0.5`
+Pour un nouveau projet ciblant ces recettes, déclarer `yamcps>=0.4.1,<0.6`
 dans les dépendances du plugin.
 Vérifier les versions et imports dans l'environnement de développement ET celui du
 serveur cible. Une distribution ou un wheel fourni par l'administrateur suffit,
