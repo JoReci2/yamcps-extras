@@ -48,6 +48,7 @@ build-backend = "hatchling.build"
 name = "yamcps-weather"
 version = "0.1.0"
 description = "Example standalone yamcps connector"
+keywords = ["yamcps", "yamcps-api-1"]
 requires-python = ">=3.12"
 dependencies = ["yamcps>=0.4.1,<0.6"]
 
