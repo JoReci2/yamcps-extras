@@ -4,7 +4,7 @@
 
 - Compatibilité et imports
 - Convention de nommage des plugins
-- Logs et administration depuis 0.4.1
+- Logs et administration depuis 0.4.1 (et 0.5.0)
 
 ## Compatibilité et imports
 
@@ -13,9 +13,10 @@ Appliquer l’environnement `.venv` obligatoire décrit dans
 Utiliser `.venv/bin/python` (Windows : `.venv\Scripts\python.exe`) ;
 réserver le Python système à la création de l’environnement.
 
-Référence de ce guide : yamcps **0.4.1**, Python ≥ 3.12 et SDK `mcp>=2.3,<3`.
-Pour un nouveau projet ciblant ces recettes, déclarer `yamcps>=0.4.1,<0.6`
-dans les dépendances du plugin.
+Référence de ce guide : yamcps **0.4.1** et les ajouts marqués **0.5.0**, Python ≥ 3.12
+et SDK `mcp>=2.3,<3`. Pour un nouveau projet ciblant ces recettes, déclarer
+`yamcps>=0.4.1,<0.6` dans les dépendances du plugin ; un projet qui utilise
+`yamcps.testing` ou qui est généré par `yamcps new-plugin` déclare `yamcps>=0.5.0,<0.6`.
 Vérifier les versions et imports dans l'environnement de développement ET celui du
 serveur cible. Une distribution ou un wheel fourni par l'administrateur suffit,
 sans sources du moteur :
@@ -56,6 +57,8 @@ configurés pour pip (PyPI ou dépôt interne) : publier un wheel `yamcps-<id>`,
 `yamcps` avec sa plage dans `dependencies` et le mot-clé `yamcps-api-<n>` assorti à
 `api_version`.
 `yamcps connectors install <id>` l'installe avec pip en gardant la version de yamcps en cours.
+Depuis 0.5.0, `yamcps new-plugin <id>` génère un projet autonome conforme à ce contrat
+et `yamcps doctor --connector <id>` vérifie chargement, configs et secrets obligatoires.
 Pour les documents, l’index natif et le contrat de backend :
 `from yamcps.rag import Document, Index, RetrievalIndex`.
 Depuis yamcps 0.3.0, `RagConfig(index_factory=...)` permet un backend détenu par le
@@ -65,7 +68,8 @@ permettent des citations propres au plugin. Le moteur n'ajoute aucun outil RAG n
 ressource de citation automatiquement : les exposer dans le plugin si nécessaire.
 Le moteur ne fournit pas de sandbox pour le code des plugins.
 
-Le contrat est vérifié sur le [tag officiel v0.4.1](https://github.com/JoReci2/yamcps/blob/v0.4.1/CONTRIBUTING.md).
+Le contrat est vérifié sur le [tag officiel v0.4.1](https://github.com/JoReci2/yamcps/blob/v0.4.1/CONTRIBUTING.md)
+et, pour les ajouts 0.5.0, sur le [tag officiel v0.5.0](https://github.com/JoReci2/yamcps/blob/v0.5.0/CONTRIBUTING.md).
 Cette référence sert à la traçabilité ; les recettes nécessaires restent embarquées
 dans le modèle `assets/plugin-template.md` et ne nécessitent pas de consulter le dépôt du moteur.
 
@@ -113,11 +117,13 @@ consignes, clients, configurations et clés du vault avant tout renommage ; ne p
 supprimer silencieusement les valeurs existantes. Extras respecte déjà cette règle :
 `yamcps-extras` → `extras`, skills `extras-*`.
 
-## Logs et administration depuis 0.4.1
+## Logs et administration depuis 0.4.1 (et 0.5.0)
 
 Utiliser un logger `yamcps.connectors.<id>` sans configurer de handler ni son niveau,
 et conserver la propagation. La CLI gère stderr : INFO normalement, DEBUG avec
-`yamcps serve --connector <id> --verbose`. L’hôte configure les logs si le serveur
+`yamcps serve --connector <id> --debug` depuis 0.5.0 (`--verbose` en 0.4.1, option
+supprimée en 0.5.0). Depuis 0.5.0, les logs vont aussi dans `~/.config/yamcps/yamcps.log`
+(`--log-path`, `--log-level`, `--log-rotation`). L’hôte configure les logs si le serveur
 est créé par l’API Python. Les bibliothèques tierces gardent leur niveau habituel.
 Ne jamais journaliser les valeurs de configuration, secrets, entrées/sorties
 métier, payloads HTTP ou exceptions brutes, même en DEBUG ; le moteur ne les nettoie

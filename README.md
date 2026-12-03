@@ -9,15 +9,19 @@ fichiers du client. Voir [contributing.md](contributing.md) pour les contrôles.
 
 ## Quickstart
 
-Python ≥ 3.12 et yamcps ≥ 0.4.0, < 0.6 requis. Depuis ce dépôt, dans un
-environnement activé :
+Python ≥ 3.12 et yamcps ≥ 0.4.0, < 0.6 requis. Avec yamcps ≥ 0.5.0 déjà installé,
+`yamcps connectors install extras` installe la version publiée compatible.
+Depuis ce dépôt :
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -e .
-yamcps connectors list
-yamcps serve --connector extras
+.venv/bin/yamcps connectors list
+.venv/bin/yamcps serve --connector extras
 ```
+
+Avec yamcps ≥ 0.5.0, `.venv/bin/yamcps client` affiche la configuration à coller dans
+le client MCP et `.venv/bin/yamcps doctor --connector extras` vérifie l’installation.
 
 L’installation de `yamcps-extras` installe uniquement le moteur `yamcps`, sans outil
 de développement. L’extra `yamcps-extras[dev]` ajoute `yamcps[dev]` et les outils de

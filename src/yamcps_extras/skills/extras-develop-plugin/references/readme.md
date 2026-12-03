@@ -19,6 +19,11 @@ Conserver exactement ces titres, dans cet ordre, pour tout plugin créé ou modi
   `--connector <id>`. Privilégier `yamcps configs set` pour les paramètres en clair
   et `yamcps secrets set` pour le vault ; aucun export ni secret en argument requis.
   Inclure l'ingestion préalable si nécessaire et un exemple d'utilisation court.
+  Avec yamcps ≥ 0.5.0, proposer `yamcps doctor --connector <id>` pour vérifier
+  l'installation et `yamcps client` pour la configuration du client MCP, plutôt
+  qu'un JSON écrit à la main ; pour HTTP, rappeler `yamcps secrets rotate-token`.
+  Si le plugin est publié, `yamcps connectors install <id>` est l'installation
+  à proposer (elle garde la version de yamcps en cours).
   Ne pas proposer une installation PyPI si le plugin n'y est pas publié.
 - Dans Outils, fournir un tableau `Outil | Description` avec les noms MCP exacts
   des handlers enregistrés, leurs fonctions et leurs effets si pertinents.

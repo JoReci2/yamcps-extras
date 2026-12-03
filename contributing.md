@@ -16,8 +16,9 @@ rester cohérents avec ceux appliqués ici.
 
 ## Préparer son environnement
 
-Python ≥3.12 et `yamcps>=0.4.0,<0.6` sont requis. La version de référence pour
-valider les contrats et les exemples embarqués est la stable PyPI `yamcps==0.4.0`.
+Python ≥3.12 et `yamcps>=0.4.0,<0.6` sont requis. Valider les contrats et les
+exemples embarqués avec la borne basse `yamcps==0.4.0` et la stable PyPI
+`yamcps==0.5.0`, qui ajoute `yamcps.testing`, `doctor` et la vérification d'`api_version`.
 Depuis la racine du dépôt :
 
 ```sh
@@ -251,7 +252,7 @@ chaque push sur `main` et à la demande. Il reprend les vérifications ci-dessus
 | Job | Contenu |
 | --- | --- |
 | `checks` | Python 3.12 et 3.13 avec la dernière `yamcps` publiée : Ruff (format et lint), mypy strict, Radon et rapport Bandit informatifs, Bandit bloquant dès la sévérité moyenne, tests avec couverture ≥81 %, `git diff --check` |
-| `compat` | Tests avec la borne basse `yamcps==0.4.0` (bloquant) et la branche `main` du moteur (signalé sans bloquer, pour anticiper la prochaine version mineure) |
+| `compat` | Tests avec la borne basse `yamcps==0.4.0` et la dernière mineure `yamcps==0.5.0` (bloquants) et la branche `main` du moteur (signalé sans bloquer, pour anticiper la prochaine version mineure) |
 | `build` | wheel et sdist (le wheel est construit depuis le sdist, donc sans Git), `twine check --strict`, puis installation du wheel dans un environnement vierge hors du dépôt et vérification de l’entry point et des six `SKILL.md` |
 
 Lancer quand même les contrôles localement avant de pousser. La CI ne couvre pas

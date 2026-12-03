@@ -69,8 +69,8 @@ locale, fournir les changements proposés et signaler les vérifications non ex�
 
 ## Versions et conventions locales
 
-Cible de ce guide : Python ≥3.12 et contrats yamcps 0.4.x, dont la journalisation
-0.4.1 décrite dans l’historique embarqué. Vérifier le manifeste et le runtime cible
+Cible de ce guide : Python ≥3.12 et contrats yamcps 0.4.x et 0.5.x, dont la
+journalisation et le kit `yamcps.testing` décrits dans l’historique embarqué. Vérifier le manifeste et le runtime cible
 avant d’utiliser une API ; ces versions ne constituent pas une recherche de la
 dernière stable. Ne pas mettre à jour une dépendance pour un simple refactoring.
 
@@ -119,11 +119,12 @@ Garder `.venv/` hors de Git et des distributions.
 - Borner entrées et délais réseau ; fermer les clients. Sortir les opérations
   bloquantes des handlers async. Décrire les effets réels des outils MCP.
 
-## Journalisation (moteur 0.4.1)
+## Journalisation (moteur 0.4.1 et 0.5.0)
 
 Utiliser `logging.getLogger("yamcps.connectors.<id>")`, sans handler ni changement
 local de niveau ou de propagation. La CLI écrit sur stderr, en INFO ou DEBUG avec
-`serve --verbose` ; l’hôte configure les logs pour l’API Python. Ne journaliser
+`serve --debug` (`serve --verbose` en 0.4.1) ; depuis 0.5.0 aussi dans le fichier
+`~/.config/yamcps/yamcps.log` ; l’hôte configure les logs pour l’API Python. Ne journaliser
 ni valeurs de configuration, secrets, arguments/résultats d’outils, corps HTTP,
 en-têtes d’authentification ni exceptions brutes, même en DEBUG. Le moteur ne
 nettoie pas les traces arbitraires d’un plugin. Tester les traces ajoutées avec des

@@ -35,6 +35,9 @@ le catalogue et la politique de routage ; ne pas exiger le clone des sources mot
 
 - Parser le frontmatter avec le moteur installé. Le contrat inspecté pour
   yamcps 0.4.1 exige les noms/descriptions et conserve le mapping de frontmatter.
+  Depuis yamcps 0.5.0, `yamcps.testing.assert_skills(connector)` (inclus dans
+  `assert_plugin_contract`) reproduit cette indexation : frontmatter, nom préfixé
+  par l’identifiant et refus des symlinks. L’utiliser dans les tests du plugin.
   Vérifier le comportement effectif sur toute autre version ciblée, sans supposer
   que `metadata.deprecated` retire automatiquement un skill du catalogue.
 - Construire wheel et sdist avec l’environnement et les commandes du dépôt.
