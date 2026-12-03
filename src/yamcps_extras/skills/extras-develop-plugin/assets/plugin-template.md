@@ -19,7 +19,7 @@ des tirets ; `<id>-<action>` conserve les tirets.
 - Projet minimal complet : fichiers à copier et adapter
 - Installation, validation et livraison sans clone du moteur
 - Recette : configurations et secrets
-- Recette : logs et administration (yamcps 0.4.1)
+- Recette : logs et administration (yamcps 0.4.1, `--debug` en 0.5.0)
 - Recette : secrets conditionnels (yamcps 0.4.0)
 - Recette : RAG natif facultatif et backend détenu par le plugin
 - README uniformisé
@@ -33,7 +33,10 @@ du README dans `references/readme.md`, tous deux nommés dans le guide principal
 
 ## Projet minimal complet
 
-Créer un dossier `yamcps-weather` avec exactement les fichiers ci-dessous.
+Avec yamcps ≥ 0.5.0, `.venv/bin/yamcps new-plugin weather` génère un projet équivalent
+(dépendance `yamcps>=0.5.0,<0.6`, tests `yamcps.testing`) dans `yamcps-weather/`, sans
+écraser un dossier existant ; comparer alors ses fichiers à ceux ci-dessous.
+Sinon, créer un dossier `yamcps-weather` avec exactement les fichiers ci-dessous.
 Les titres de niveau 3 indiquent les chemins relatifs à ce nouveau dossier.
 Ajouter aussi un `README.md` avec le modèle final, en l'adaptant à ce plugin.
 
@@ -231,6 +234,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 .venv/bin/python -c "from importlib.metadata import version; print(version('yamcps'), version('mcp'))"
 .venv/bin/yamcps connectors list
+.venv/bin/yamcps doctor --connector weather  # yamcps >= 0.5.0
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 .venv/bin/python -m ruff format src tests
 .venv/bin/python -m ruff check src tests
@@ -268,9 +272,16 @@ cd /un/dossier/hors-du-projet
 
 Sous Windows, utiliser `Scripts/python.exe` au lieu de `bin/python`. Ne pas définir
 `PYTHONPATH` vers les sources pendant ce contrôle. Les tests vérifient découverte,
-appel MCP en mémoire/stdio et lecture du skill installé. Pour HTTP local :
-`yamcps serve --connector weather --transport http --port 8000`, puis connecter
-un client MCP à `http://127.0.0.1:8000/mcp`. Arrêter le serveur après le contrôle.
+appel MCP en mémoire/stdio et lecture du skill installé. Pour HTTP local, depuis
+yamcps 0.5.0, un token Bearer est obligatoire, même sur loopback : le créer avec
+`yamcps secrets rotate-token` (affiché une seule fois), afficher la configuration du
+client avec `yamcps client --transport http --port 8000`, puis lancer
+`yamcps serve --connector weather --transport http --port 8000` et connecter un
+client MCP à `http://127.0.0.1:8000/mcp` avec `Authorization: Bearer <token>`.
+Un test automatisé crée un coffre temporaire contenant un token fictif et passe
+`--vault`/`--key-file` au serveur. Écouter sur toutes les interfaces exige
+`--ip 0.0.0.0 --allow-remote`, et une application web doit être déclarée avec `--allowed-origin` (sinon 403).
+Arrêter le serveur après le contrôle.
 Le démarrage stdio est `yamcps serve --connector weather` ; stdout appartient au MCP.
 Pour un client distant, installer le wheel dans le runtime du serveur, puis
 redémarrer/reconnecter. Répéter `--connector` pour combiner les plugins ; sans cette
@@ -348,7 +359,7 @@ Pour tester sans toucher aux fichiers utilisateur, fournir à `create_server`
 `secret_values={"YAMCPS_WEATHER_API_TOKEN": "fake-test-token"}` (valeurs de test).
 Sans les hooks, aucune de ces capacités n'est requise pour un plugin minimal.
 
-## Recette : logs et administration (yamcps 0.4.1)
+## Recette : logs et administration (yamcps 0.4.1, `--debug` en 0.5.0)
 
 Le logger du projet minimal hérite de la configuration du moteur. Ne pas appeler
 `basicConfig`, `addHandler`, `setLevel` ni désactiver `propagate` dans le plugin.
@@ -359,11 +370,13 @@ Le moteur ne filtre pas les messages arbitraires du plugin. L’API Python laiss
 la configuration des handlers à l’application hôte.
 
 ```sh
-.venv/bin/yamcps serve --connector weather --verbose
+.venv/bin/yamcps serve --connector weather --debug    # yamcps >= 0.5.0
+.venv/bin/yamcps serve --connector weather --verbose  # yamcps 0.4.1
 ```
 
-Pour un client stdio, ajouter `--verbose` aux arguments du serveur ; les logs
-restent sur stderr et ne sont pas des notifications MCP. Ne pas activer les logs
+Pour un client stdio, ajouter `--debug` (`--verbose` en 0.4.1) aux arguments du
+serveur ; les logs vont sur stderr, et depuis 0.5.0 aussi dans
+`~/.config/yamcps/yamcps.log`. Ce ne sont pas des notifications MCP. Ne pas activer les logs
 DEBUG des bibliothèques HTTP/MCP pour obtenir ceux du connecteur.
 Tester les traces ajoutées avec un logger capturé et des valeurs fictives : absence
 de données sensibles en DEBUG, propagation conservée et réponse MCP inchangée.

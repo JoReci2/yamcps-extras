@@ -90,7 +90,7 @@ changements dépendant d’un contrat non vérifié. Ne pas inventer son contenu
 - Style, typage et documentation : <conventions-observées-ou-validées>.
 - Réseau et exécution locale : <contraintes-confirmées>.
 - Logs : logger `yamcps.connectors.<id>`, sans handler ni niveau propre ;
-  diagnostic avec `serve --verbose` sur stderr, sans données sensibles, valeurs
+  diagnostic avec `serve --debug` (`--verbose` avant yamcps 0.5.0) sur stderr, sans données sensibles, valeurs
   de configuration ou entrées/sorties d’outils, même en DEBUG.
 
 ## Validation
