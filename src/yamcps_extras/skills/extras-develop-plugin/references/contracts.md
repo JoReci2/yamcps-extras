@@ -36,6 +36,7 @@ Sans accès au runtime distant, faire vérifier cette compatibilité par son op�
 | Distribution / module / identifiant | `yamcps-weather` / `yamcps_weather` / `weather` ; noms kebab-case pour les identifiants, underscores pour les modules |
 | Découverte | Entry point dans `yamcps.connectors`, nom égal à `id`, valeur `module:classe_ou_factory` appelable sans argument |
 | Base obligatoire | `id: str`, `register(server: MCPServer) -> None` synchrone ; aucune classe mère yamcps imposée |
+| Version du contrat (0.5.0) | `api_version = 1` sur la classe et mot-clé `yamcps-api-1` dans `pyproject.toml` ; absent, le moteur suppose 1 avec un avertissement, mais `yamcps.testing` l'exige ; ignoré par yamcps < 0.5 |
 | Enregistrement | `from mcp.server import MCPServer` ; décorateurs `@server.tool()`, `@server.prompt()` ou `@server.resource("scheme://...")` ; handlers sync ou async |
 | Noms et collisions | Préfixer outils/prompts par `<id>_` (tirets de l'id remplacés par `_`) et choisir des URI propres ; doublons refusés |
 | Configs facultatives | Deux hooks synchrones : `required_configs() -> Iterable[ConfigSpec]`, `configure_configs(configs: ConnectorConfigs) -> None` |
@@ -50,6 +51,11 @@ ConnectorConfigs, SecretSpec, ConnectorSecrets, RagConfig, RagContext`.
 Pour la composition et les tests : `from yamcps.server import create_server`.
 Depuis yamcps 0.5.0, `yamcps.testing` fournit serveur et client en mémoire, faux coffre
 et `assert_plugin_contract(id)` pour vérifier ce contrat dans les tests du plugin.
+`yamcps connectors search <terme>` trouve les plugins `yamcps-*` publiés sur les dépôts
+configurés pour pip (PyPI ou dépôt interne) : publier un wheel `yamcps-<id>`, déclarer
+`yamcps` avec sa plage dans `dependencies` et le mot-clé `yamcps-api-<n>` assorti à
+`api_version`.
+`yamcps connectors install <id>` l'installe avec pip en gardant la version de yamcps en cours.
 Pour les documents, l’index natif et le contrat de backend :
 `from yamcps.rag import Document, Index, RetrievalIndex`.
 Depuis yamcps 0.3.0, `RagConfig(index_factory=...)` permet un backend détenu par le

@@ -8,6 +8,7 @@ dynamic = ["version"]
 description = "Development skills for yamcps, without MCP tools or prompts"
 readme = "README.md"
 requires-python = ">=3.12"
+keywords = ["yamcps", "yamcps-api-1"]
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["yamcps>=0.4.0,<0.6"]
