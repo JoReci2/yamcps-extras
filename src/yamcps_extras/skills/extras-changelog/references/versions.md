@@ -1,26 +1,23 @@
 # Évolutions du moteur yamcps
 
-Version de référence documentée : **0.4.1 stable**, distribution PyPI.
+Version de référence documentée : **0.5.0 stable**, distribution PyPI.
 Ce repère ne désigne pas nécessairement la dernière version disponible. Cet historique synthétise
 les changements utiles aux plugins ; il ne prétend pas reproduire chaque commit.
 Les versions ci-dessous sont des releases du moteur, pas de yamcps-extras.
-L’entrée 0.5.0 décrit une préversion : la vérifier contre la release finale avant de
-s’y fier comme contrat stable.
 
 ## Sommaire
 
-- 0.5.0 (préversion) — HTTP sécurisé, contrat versionné, kit de test et outillage
+- 0.5.0 — HTTP sécurisé, contrat versionné, kit de test et outillage
 - 0.4.1 — logs et édition interactive
 - 0.4.0 — secrets conditionnels
 - 0.3.0 — backends RAG détenus par les plugins
 - 0.2.0 — configuration et RAG intégrés
 - 0.1.0 — socle initial
 
-## 0.5.0 (préversion) — HTTP sécurisé, contrat versionné, kit de test et outillage
+## 0.5.0 — HTTP sécurisé, contrat versionné, kit de test et outillage (3 décembre 2026)
 
-Statut au 3 décembre 2026 : préversions `0.5.0.dev1` et `0.5.0.dev2` publiées
-(PyPI et tag `v0.5.0dev2`), version finale non publiée. La 0.4.2 n’a eu qu’une
-préversion (`v0.4.2dev1`) : ses changements sont repris ici.
+Release stable publiée sur PyPI. La 0.4.2 n’a eu qu’une préversion
+(`v0.4.2dev1`) : ses changements sont repris ici.
 
 Changements incompatibles pour l’exploitation (aucun pour le contrat des plugins) :
 
@@ -60,9 +57,10 @@ Plugins :
 - Bornes : un plugin qui déclare `yamcps<0.5` ne s’installe pas avec 0.5.0 ;
   relever la borne haute à `<0.6`. `--help` est en anglais ; `yamcps --version` existe.
 
-Sources : [préversion v0.5.0dev2](https://github.com/JoReci2/yamcps/releases/tag/v0.5.0dev2),
-[README](https://github.com/JoReci2/yamcps/blob/v0.5.0dev2/README.md),
-[contrat](https://github.com/JoReci2/yamcps/blob/v0.5.0dev2/CONTRIBUTING.md).
+Sources : [release v0.5.0](https://github.com/JoReci2/yamcps/releases/tag/v0.5.0),
+[distribution 0.5.0](https://pypi.org/project/yamcps/0.5.0/),
+[README](https://github.com/JoReci2/yamcps/blob/v0.5.0/README.md),
+[contrat](https://github.com/JoReci2/yamcps/blob/v0.5.0/CONTRIBUTING.md).
 
 ## 0.4.1 — logs et édition interactive (28 octobre 2026)
 

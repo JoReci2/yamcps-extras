@@ -69,7 +69,7 @@ ressource de citation automatiquement : les exposer dans le plugin si nécessair
 Le moteur ne fournit pas de sandbox pour le code des plugins.
 
 Le contrat est vérifié sur le [tag officiel v0.4.1](https://github.com/JoReci2/yamcps/blob/v0.4.1/CONTRIBUTING.md)
-et, pour les ajouts 0.5.0, sur la [préversion v0.5.0dev2](https://github.com/JoReci2/yamcps/blob/v0.5.0dev2/CONTRIBUTING.md).
+et, pour les ajouts 0.5.0, sur le [tag officiel v0.5.0](https://github.com/JoReci2/yamcps/blob/v0.5.0/CONTRIBUTING.md).
 Cette référence sert à la traçabilité ; les recettes nécessaires restent embarquées
 dans le modèle `assets/plugin-template.md` et ne nécessitent pas de consulter le dépôt du moteur.
 

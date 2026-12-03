@@ -69,8 +69,8 @@ locale, fournir les changements proposés et signaler les vérifications non ex�
 
 ## Versions et conventions locales
 
-Cible de ce guide : Python ≥3.12 et contrats yamcps 0.4.x, dont la journalisation
-0.4.1 décrite dans l’historique embarqué. Vérifier le manifeste et le runtime cible
+Cible de ce guide : Python ≥3.12 et contrats yamcps 0.4.x et 0.5.x, dont la
+journalisation et le kit `yamcps.testing` décrits dans l’historique embarqué. Vérifier le manifeste et le runtime cible
 avant d’utiliser une API ; ces versions ne constituent pas une recherche de la
 dernière stable. Ne pas mettre à jour une dépendance pour un simple refactoring.
 
