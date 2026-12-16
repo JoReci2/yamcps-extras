@@ -15,10 +15,36 @@ def guidance_files():
 
 
 class EngineGuidanceTests(unittest.TestCase):
+    def test_changelog_documents_0_6_0(self):
+        text = (SKILLS / "extras-changelog/references/versions.md").read_text(encoding="utf-8")
+        summary = text.split("## Sommaire", 1)[1].split("\n## ", 1)[0]
+        self.assertTrue(summary.strip().startswith("- 0.6.0"))
+        entry = text.split("\n## 0.6.0", 1)[1].split("\n## 0.5.0", 1)[0]
+        for marker in (
+            "yamcps-core-rag",
+            "rag_sources()",
+            "configure_peers",
+            "doctor_checks",
+            "yamcps.cli",
+            "yamcps rag models download",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, entry)
+
+    def test_guidance_does_not_use_removed_rag_hooks(self):
+        # Only the migration section may name the removed APIs, to replace them.
+        migration = re.compile(r"### Migrer un plugin RAG.*?(?=\n## )", re.DOTALL)
+        for path in guidance_files():
+            text = migration.sub("", path.read_text(encoding="utf-8"))
+            with self.subTest(resource=path.name):
+                self.assertNotIn("yamcps[rag]", text)
+                self.assertNotIn("def rag_config", text)
+                self.assertNotIn("yamcps models download", text)
+
     def test_changelog_documents_0_5_0(self):
         text = (SKILLS / "extras-changelog/references/versions.md").read_text(encoding="utf-8")
         summary = text.split("## Sommaire", 1)[1].split("\n## ", 1)[0]
-        self.assertTrue(summary.strip().startswith("- 0.5.0"))
+        self.assertIn("- 0.5.0", summary)
         entry = text.split("\n## 0.5.0", 1)[1].split("\n## 0.4.1", 1)[0]
         for marker in (
             "--allow-remote",

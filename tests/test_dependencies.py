@@ -18,10 +18,9 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(len(base), 1)
         requirement = base[0]
         self.assertEqual(requirement.extras, set())
-        self.assertIn(Version("0.4.0"), requirement.specifier)
-        self.assertIn(Version("0.5.0"), requirement.specifier)
-        self.assertNotIn(Version("0.6.0"), requirement.specifier)
-        self.assertNotIn(Version("0.3.0"), requirement.specifier)
+        self.assertIn(Version("0.6.0"), requirement.specifier)
+        self.assertNotIn(Version("0.5.0"), requirement.specifier)
+        self.assertNotIn(Version("0.7.0"), requirement.specifier)
 
     def test_dev_extra_requests_engine_dev_dependencies(self):
         dev = [
@@ -32,8 +31,9 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(len(dev), 1)
         requirement = dev[0]
         self.assertEqual(requirement.extras, {"dev"})
-        self.assertIn(Version("0.5.0"), requirement.specifier)
-        self.assertNotIn(Version("0.6.0"), requirement.specifier)
+        self.assertIn(Version("0.6.0"), requirement.specifier)
+        self.assertNotIn(Version("0.5.0"), requirement.specifier)
+        self.assertNotIn(Version("0.7.0"), requirement.specifier)
 
 
 if __name__ == "__main__":

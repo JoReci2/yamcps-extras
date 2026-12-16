@@ -19,9 +19,9 @@ des tirets ; `<id>-<action>` conserve les tirets.
 - Projet minimal complet : fichiers à copier et adapter
 - Installation, validation et livraison sans clone du moteur
 - Recette : configurations et secrets
-- Recette : logs et administration (yamcps 0.4.1, `--debug` en 0.5.0)
+- Recette : logs et administration
 - Recette : secrets conditionnels (yamcps 0.4.0)
-- Recette : RAG natif facultatif et backend détenu par le plugin
+- Recette : source RAG pour `yamcps-core-rag` et backend détenu par le plugin
 - README uniformisé
 - Secrets conditionnels : exemple multi-services ARR
 
@@ -33,8 +33,8 @@ du README dans `references/readme.md`, tous deux nommés dans le guide principal
 
 ## Projet minimal complet
 
-Avec yamcps ≥ 0.5.0, `.venv/bin/yamcps new-plugin weather` génère un projet équivalent
-(dépendance `yamcps>=0.5.0,<0.6`, tests `yamcps.testing`) dans `yamcps-weather/`, sans
+`.venv/bin/yamcps new-plugin weather` génère un projet équivalent
+(dépendance `yamcps>=0.6,<0.7`, tests `yamcps.testing`) dans `yamcps-weather/`, sans
 écraser un dossier existant ; comparer alors ses fichiers à ceux ci-dessous.
 Sinon, créer un dossier `yamcps-weather` avec exactement les fichiers ci-dessous.
 Les titres de niveau 3 indiquent les chemins relatifs à ce nouveau dossier.
@@ -53,7 +53,7 @@ version = "0.1.0"
 description = "Example standalone yamcps connector"
 keywords = ["yamcps", "yamcps-api-1"]
 requires-python = ">=3.12"
-dependencies = ["yamcps>=0.4.1,<0.6"]
+dependencies = ["yamcps>=0.6,<0.7"]
 
 [project.optional-dependencies]
 dev = ["build", "hatchling", "editables", "ruff", "mypy", "coverage", "bandit", "radon"]
@@ -179,10 +179,9 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-### Recette : kit de test `yamcps.testing` (yamcps 0.5.0)
+### Recette : kit de test `yamcps.testing`
 
-À partir de yamcps 0.5.0, `yamcps.testing` remplace les fixtures écrites à la main.
-Relever alors la borne basse (`yamcps>=0.5.0,<0.6`) et ajouter ce test, en gardant
+`yamcps.testing` remplace les fixtures écrites à la main. Ajouter ce test, en gardant
 le test stdio ci-dessus :
 
 ```python
@@ -206,7 +205,7 @@ class WeatherContractTests(unittest.IsolatedAsyncioTestCase):
 Passer des valeurs fictives avec `secrets={"api-token": "fake-test-token"}` et
 `configs={...}` à `assert_plugin_contract`, ou `secrets={"weather": {...}}` à
 `create_test_server`. `create_fake_vault(dossier, {"weather": {...}})` crée un vrai
-coffre de test ; `rag_dir=` isole les bases RAG. Le serveur de test ne lit ni
+coffre de test. Le serveur de test ne lit ni
 l'environnement, ni `~/.config/yamcps`, ni le coffre de l'utilisateur.
 
 Le skill n'est pas installé dans le client par ce projet. `skill_roots()` retourne
@@ -234,7 +233,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 .venv/bin/python -c "from importlib.metadata import version; print(version('yamcps'), version('mcp'))"
 .venv/bin/yamcps connectors list
-.venv/bin/yamcps doctor --connector weather  # yamcps >= 0.5.0
+.venv/bin/yamcps doctor --connector weather
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 .venv/bin/python -m ruff format src tests
 .venv/bin/python -m ruff check src tests
@@ -359,7 +358,7 @@ Pour tester sans toucher aux fichiers utilisateur, fournir à `create_server`
 `secret_values={"YAMCPS_WEATHER_API_TOKEN": "fake-test-token"}` (valeurs de test).
 Sans les hooks, aucune de ces capacités n'est requise pour un plugin minimal.
 
-## Recette : logs et administration (yamcps 0.4.1, `--debug` en 0.5.0)
+## Recette : logs et administration
 
 Le logger du projet minimal hérite de la configuration du moteur. Ne pas appeler
 `basicConfig`, `addHandler`, `setLevel` ni désactiver `propagate` dans le plugin.
@@ -370,12 +369,11 @@ Le moteur ne filtre pas les messages arbitraires du plugin. L’API Python laiss
 la configuration des handlers à l’application hôte.
 
 ```sh
-.venv/bin/yamcps serve --connector weather --debug    # yamcps >= 0.5.0
-.venv/bin/yamcps serve --connector weather --verbose  # yamcps 0.4.1
+.venv/bin/yamcps serve --connector weather --debug
 ```
 
-Pour un client stdio, ajouter `--debug` (`--verbose` en 0.4.1) aux arguments du
-serveur ; les logs vont sur stderr, et depuis 0.5.0 aussi dans
+Pour un client stdio, ajouter `--debug` aux arguments du
+serveur ; les logs vont sur stderr et dans
 `~/.config/yamcps/yamcps.log`. Ce ne sont pas des notifications MCP. Ne pas activer les logs
 DEBUG des bibliothèques HTTP/MCP pour obtenir ceux du connecteur.
 Tester les traces ajoutées avec un logger capturé et des valeurs fictives : absence
@@ -410,7 +408,7 @@ le démarrage utilisent toujours `required_secrets_for_configs`. Ne pas confondr
 cette édition avec la collecte des seuls secrets actifs. Redémarrer après modification.
 
 Si une intégration modifie directement les stores, `ConfigStore.update` et
-`Vault.update` acceptent en 0.4.1 `remove` et `expected` (snapshot original).
+`Vault.update` acceptent `remove` et `expected` (snapshot original).
 Utiliser la comparaison sous verrou pour détecter un conflit avant toute mutation ;
 une édition constitue une transaction atomique. Sans `expected`, la fusion reste
 compatible. Ne pas réimplémenter le coffre ou l’éditeur dans le plugin.
@@ -477,107 +475,106 @@ choisit les outils et skills à exposer dans `register()` et `skill_roots()`.
 `--name` refuse un secret inactif. Désactiver le mode privé ne supprime pas son
 secret du coffre. Redémarrer le serveur après changement, sans reconfiguration à chaud.
 
-## Recette : RAG natif facultatif
+## Recette : source RAG pour `yamcps-core-rag`
 
-Imports publics : `from yamcps import RagConfig, RagContext` et
-`from yamcps.rag import Document, Index`. Ajouter ces méthodes DANS la classe :
-
-```python
-def rag_config(self) -> RagConfig:
-    """Declare lazy lexical retrieval for this connector."""
-    return RagConfig()
-
-
-def configure_rag(self, context: RagContext) -> None:
-    """Retain the context without loading an index or model.
-
-    Args:
-        context: Connector-scoped retrieval context.
-    """
-    self.rag = context
-```
-
-Les deux hooks sont synchrones et indissociables. `RagConfig(index_path=Path(...),
-model_path=Path(...))` accepte des chemins locaux optionnels. Sans chemin d'index,
-le contexte utilise `~/.local/share/yamcps/rag/weather.sqlite3` (ou la racine
-`YAMCPS_RAG_DIR`). Le moteur injecte le contexte après secrets/configs, avant
-skills/handlers, sans indexation, chargement de modèle ou création de fichier.
-Ne pas accéder à `self.rag.index` dans les hooks, la factory ou `register()`.
-
-L'ingestion est une commande ou un script séparé du serveur. Exemple complet
-lexical, à enregistrer dans `ingest.py` à la racine du plugin autonome :
+Depuis yamcps 0.6, le moteur ne contient plus de RAG : la recherche est fournie par le
+plugin `yamcps-core-rag`. Son connecteur `rag` découvre les sources publiées par les
+autres plugins et expose `rag_search`, `rag_get_passage`, `rag_get_document`,
+`rag_status` et `rag_sources`. Le plugin source n'enregistre donc pas d'outil de
+recherche : il publie son corpus et garde l'ingestion. Ajouter la dépendance
+`"yamcps-core-rag>=0.1,<0.2"` au `pyproject.toml`, puis ces méthodes DANS la classe :
 
 ```python
-from yamcps import RagConfig, RagContext
-from yamcps.rag import Document
+from collections.abc import Iterable
 
-index = RagContext("weather", RagConfig()).index
-index.sync(
-    "weather-demo",
-    [
-        Document(
+from yamcps_core_rag import RagConfig, RagContext, RagSource
+
+
+def __init__(self) -> None:
+    """Create the lazy retrieval context without opening storage."""
+    self.rag = RagContext("weather", RagConfig())
+
+
+def rag_sources(self) -> Iterable[RagSource]:
+    """Publish the demonstration corpus to the rag connector."""
+    return [
+        RagSource(
+            "guide",
             corpus="weather-demo",
-            document_id="guide",
-            revision="1",
-            text="Le connecteur répond ready quand il est disponible.",
-            metadata={"status": "approved"},
+            context=self.rag,
+            description="Guide du connecteur weather",
         )
-    ],
-)
+    ]
 ```
 
-`.venv/bin/python ingest.py` prépare ce corpus, sous le même compte et avec les mêmes chemins
-et modèle que le serveur. `sync(corpus, documents, *, chunk_size=1200)` reçoit le
-snapshot COMPLET des révisions à conserver ; celles absentes sont supprimées et
-une liste vide efface ce corpus. Les autres corpus restent inchangés. N'utiliser
-cet exemple que pour son corpus de démonstration, sans toucher à un corpus existant.
-`Document` contient du texte déjà extrait : le plugin lit PDF/DOCX/API lui-même.
+Le connecteur `rag` appelle `rag_sources()` une fois, via le hook générique
+`configure_peers()` du moteur, après l'injection des secrets et configurations du
+plugin source. Le hook est synchrone et ne doit ni lire de fichier, ni charger de
+modèle, ni appeler le réseau ; construire `RagContext` n'ouvre rien non plus. La source
+est exposée sous `<id>/<nom>` (`weather/guide`) ; le nom est en kebab-case et unique
+dans le connecteur. Sans chemin d'index, la base est
+`~/.local/share/yamcps/rag/weather.sqlite3` (ou la racine `YAMCPS_RAG_DIR`).
+Pour des chemins configurables, déclarer les champs `index` et `model` avec
+`ConfigSpec(..., default="")` et construire le `RagContext` dans `configure_configs`
+(`RagConfig(index_path=Path(...), model_path=Path(...))`, des `Path`, pas des chaînes).
+Démarrer avec les deux connecteurs : `yamcps serve --connector rag --connector weather`
+(sans sélection, tous les plugins installés sont chargés).
 
-Pour consulter dans un handler async ajouté à `register`, utiliser `asyncio.to_thread`
-pour les appels bloquants. Exemple, après `import asyncio` :
+L'ingestion reste un outil ou un script du plugin. Exemple d'outil à ajouter dans
+`register`, après `import asyncio` et
+`from yamcps_core_rag import Document` :
 
 ```python
 @server.tool()
-async def weather_search(query: str) -> list[dict[str, object]]:
-    """Search the explicitly ingested demonstration corpus."""
-
-    def search() -> list[dict[str, object]]:
-        hits = self.rag.index.search(query, "weather-demo", limit=5)
-        return [hit.model_dump() for hit in hits]
-
-    return await asyncio.to_thread(search)
+async def weather_ingest() -> dict[str, int]:
+    """Replace the demonstration corpus with its complete snapshot."""
+    document = Document(
+        corpus="weather-demo",
+        document_id="guide",
+        revision="1",
+        text="Le connecteur répond ready quand il est disponible.",
+        metadata={"status": "approved"},
+    )
+    return await asyncio.to_thread(self.rag.index.sync, "weather-demo", [document])
 ```
 
-L'accès à `self.rag.index`, qui peut charger le modèle, reste ainsi dans le thread.
-`search(query, corpus, *, filters=None, limit=5)` exige un corpus, une requête non
-vide (≤4000 caractères), une limite de 1 à 20 ; les filtres sont des égalités de
-métadonnées combinées par ET. Les résultats incluent texte, document, révision,
-source_uri, passage_id, offsets et score de classement (pas une probabilité).
-`get_document(corpus, document_id, revision)`, `get_passage(passage_id)` et
-`status(corpus)` lisent l'index ; une base absente n'est pas créée par la lecture.
-Les corpus ne sont pas des autorisations ; SQLite conserve le texte en clair.
+L'accès à `self.rag.index`, qui peut charger le modèle, reste ainsi dans un thread.
+`sync(corpus, documents, *, chunk_size=1200)` reçoit le snapshot COMPLET des révisions
+à conserver ; celles absentes sont supprimées et une liste vide efface ce corpus. Les
+autres corpus restent inchangés. `Document` contient du texte déjà extrait : le plugin
+lit PDF/DOCX/API lui-même. La recherche (`rag_search`) exige une requête non vide
+(≤ 4000 caractères) et une limite de 1 à 20 ; les filtres sont des égalités de
+métadonnées combinées par ET ; le score est un classement, pas une probabilité. Une
+source jamais synchronisée est signalée dans `unavailable` sans faire échouer la
+recherche. Les corpus ne sont pas des autorisations ; SQLite conserve le texte en clair.
 
 Le mode lexical ne nécessite pas de modèle. Pour des embeddings locaux, installer
-`yamcps[rag]` sur la machine d'exécution. Le téléchargement explicite nécessite
-`yamcps[rag]` sur la machine connectée :
+`yamcps-core-rag[embeddings]` sur la machine d'exécution, puis télécharger le modèle
+explicitement sur une machine connectée :
 
 ```sh
-.venv/bin/yamcps models download sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+.venv/bin/yamcps rag models download sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 ```
 
-Copier le dossier résultant sur la machine hors ligne avec les dépendances Python
-compatibles, puis fournir son chemin à `RagConfig(model_path=Path(...))`. Télécharger
-ne l'active pas. Pour des chemins configurables, déclarer les champs `index` et
-`model` avec `ConfigSpec(..., default="")`, les mémoriser dans `configure_configs`
-et construire `RagConfig` à partir de ces valeurs. Ne pas imposer d'exports.
-Un changement de modèle/mode nécessite un nouvel index et une réingestion.
-Aucun téléchargement ni chargement de code distant implicite n'est permis.
+Copier le dossier résultant sur la machine hors ligne, puis fournir son chemin à
+`RagConfig(model_path=Path(...))`. Télécharger ne l'active pas ; `yamcps doctor`
+vérifie les modèles déclarés par les sources. Un changement de modèle ou de mode
+nécessite un nouvel index et une réingestion. Aucun téléchargement ni chargement de
+code distant implicite n'est permis.
 
-### Backend détenu par le plugin (yamcps 0.3)
+Dans les tests, sélectionner les deux connecteurs et isoler les bases avec la variable
+d'environnement (`create_test_server` n'a plus de paramètre `rag_dir`) :
 
-`from yamcps.rag import RetrievalIndex` expose le contrat structurel : `sync`,
-`search`, `get_document`, `get_passage` et `status`, avec les signatures décrites
-ci-dessous (yamcps 0.3.0). Les types de résultat sont publics dans `yamcps.rag` :
+```python
+with patch.dict(os.environ, {"YAMCPS_RAG_DIR": directory}):
+    server = create_test_server(["rag", "weather"])
+```
+
+### Backend détenu par le plugin
+
+`from yamcps_core_rag import RetrievalIndex` expose le contrat structurel : `sync`,
+`search`, `get_document`, `get_passage` et `status`. Les types de résultat sont publics
+dans `yamcps_core_rag` :
 
 | Méthode | Résultat et contraintes |
 | --- | --- |
@@ -589,18 +586,13 @@ ci-dessous (yamcps 0.3.0). Les types de résultat sont publics dans `yamcps.rag`
 
 Une factory synchrone reçoit le chemin résolu (`Path`) et retourne ce backend ;
 un backend distant peut ignorer ce chemin. Elle est appelée au premier accès à
-`context.index`, sous verrou, une seule fois après succès. Après un échec, l'accès
-suivant peut réessayer. `index_factory` doit être un callable synchrone et ne peut
-pas être combiné avec `model_path` : la factory possède le modèle. Les chemins de
-`RagConfig` sont des `Path` ou `None`, pas des chaînes.
-
-Exemple avec le backend SQLite natif et un espace de sources propre au plugin :
+`context.index`, sous verrou, une seule fois après succès. `index_factory` ne peut
+pas être combiné avec `model_path` : la factory possède le modèle.
 
 ```python
 from pathlib import Path
 
-from yamcps import RagConfig
-from yamcps.rag import Index, RetrievalIndex
+from yamcps_core_rag import Index, RagConfig, RagContext, RetrievalIndex
 
 
 def weather_index(path: Path) -> RetrievalIndex:
@@ -608,25 +600,25 @@ def weather_index(path: Path) -> RetrievalIndex:
     return Index(path, source_namespace="weather")
 
 
-# À retourner depuis rag_config(), également pour le script d'ingestion :
-config = RagConfig(index_factory=weather_index)
+rag = RagContext("weather", RagConfig(index_factory=weather_index))
 ```
 
-Les documents ingérés doivent alors déclarer `source_namespace="weather"`.
-Les citations deviennent `weather://source/...` ; le défaut reste `docs`.
-Un index et ses documents doivent utiliser le même espace de sources. Changer
-cet espace impose un nouvel index et une réingestion. Les accès bloquants restent
-à déporter dans un thread ; un backend personnalisé doit respecter le contrat
-atomique de `sync`, les frontières de corpus, les filtres et les références de
-citations. Il doit supporter les appels concurrents. Le contrat ne prévoit pas de
-cycle de vie pour un client réseau persistant : borner ses ressources à chaque
-opération. Les dépendances du backend appartiennent au plugin.
+Les documents ingérés déclarent alors `source_namespace="weather"` et les citations
+deviennent `weather://source/...` (défaut : `docs`). Changer cet espace impose un nouvel
+index et une réingestion. Un backend personnalisé respecte le snapshot atomique de
+`sync`, les frontières de corpus, les filtres et les citations, et supporte les appels
+concurrents ; borner les ressources réseau à chaque opération. Une `source_uri` ne crée
+pas de ressource MCP : pour la rendre lisible, enregistrer `@server.resource(...)` dans
+le plugin source.
 
-Une `source_uri` identifie une source ; elle ne crée pas de ressource MCP.
-Si le client doit pouvoir la lire, enregistrer dans le plugin une ressource
-correspondante avec `@server.resource(...)`, et résoudre les documents/passages
-avec le même backend. Tester la résolution des citations, l'absence d'initialisation
-au démarrage, les accès concurrents et le rollback d'un snapshot invalide.
+### Migrer un plugin RAG écrit pour yamcps ≤ 0.5
+
+yamcps 0.6 refuse un connecteur qui déclare encore `rag_config()` ou `configure_rag()`.
+Remplacer `from yamcps.rag import …` et `from yamcps import RagConfig, RagContext` par
+`from yamcps_core_rag import …`, créer le `RagContext` dans le plugin, remplacer les
+deux hooks par `rag_sources()`, `yamcps[rag]` par `yamcps-core-rag[embeddings]` et
+`yamcps models download` par `yamcps rag models download`. Les outils de recherche
+propres au plugin peuvent rester ; les index SQLite existants restent lisibles.
 
 ## README uniformisé
 
@@ -803,6 +795,4 @@ valeur du coffre ; sa réactivation réutilise les secrets existants au démarra
 L'assistant explicite permet toujours de les conserver ou de les remplacer.
 
 Redémarrer après modification : aucun changement dynamique à chaud.
-Un plugin utilisant ce hook doit déclarer `yamcps>=0.4.0,<0.6` ; ce contrat n'est
-pas disponible dans yamcps 0.3.0. Ce minimum reste valable avec le moteur 0.4.1 ;
-les commandes d’édition introduites en 0.4.1 exigent cette dernière version.
+Un plugin utilisant ce hook déclare, comme les autres recettes, `yamcps>=0.6,<0.7`.

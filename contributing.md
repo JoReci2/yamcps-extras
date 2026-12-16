@@ -16,15 +16,13 @@ rester cohérents avec ceux appliqués ici.
 
 ## Préparer son environnement
 
-Python ≥3.12 et `yamcps>=0.4.0,<0.6` sont requis. Valider les contrats et les
-exemples embarqués avec la borne basse `yamcps==0.4.0` et la stable PyPI
-`yamcps==0.5.0`, qui ajoute `yamcps.testing`, `doctor` et la vérification d'`api_version`.
+Python ≥3.12 et `yamcps>=0.6,<0.7` sont requis. Les tests des recettes RAG utilisent
+aussi `yamcps-core-rag` (extra `dev`), qui fournit le RAG depuis yamcps 0.6.
 Depuis la racine du dépôt :
 
 ```sh
 .venv/bin/python -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
-.venv/bin/python -m pip install 'yamcps==0.4.0'
 .venv/bin/python -c "from importlib.metadata import version; print(version('yamcps'))"
 .venv/bin/yamcps connectors list
 ```
@@ -206,7 +204,7 @@ connecteur et le vérificateur de release. Les tests doivent vérifier :
   URI entre ressources, empreintes et absence d’outils/prompts ajoutés ;
 - lecture MCP en mémoire, stdio et HTTP loopback, refus des chemins invalides et
   coexistence avec un autre connecteur ;
-- recettes exécutables, dont secrets conditionnels et backend RAG paresseux ;
+- recettes exécutables, dont secrets conditionnels et source RAG paresseuse (`yamcps-core-rag`) ;
 - identité des distributions, formats de version acceptés et rejets de release.
 
 Le test HTTP exige l’ouverture d’un port loopback. Le test croisé avec
@@ -252,7 +250,7 @@ chaque push sur `main` et à la demande. Il reprend les vérifications ci-dessus
 | Job | Contenu |
 | --- | --- |
 | `checks` | Python 3.12 et 3.13 avec la dernière `yamcps` publiée : Ruff (format et lint), mypy strict, Radon et rapport Bandit informatifs, Bandit bloquant dès la sévérité moyenne, tests avec couverture ≥81 %, `git diff --check` |
-| `compat` | Tests avec la borne basse `yamcps==0.4.0` et la dernière mineure `yamcps==0.5.0` (bloquants) et la branche `main` du moteur (signalé sans bloquer, pour anticiper la prochaine version mineure) |
+| `compat` | Tests avec la borne basse `yamcps==0.6.0` (bloquant) et la branche `main` du moteur (signalé sans bloquer, pour anticiper la prochaine version mineure) |
 | `build` | wheel et sdist (le wheel est construit depuis le sdist, donc sans Git), `twine check --strict`, puis installation du wheel dans un environnement vierge hors du dépôt et vérification de l’entry point et des six `SKILL.md` |
 
 Lancer quand même les contrôles localement avant de pousser. La CI ne couvre pas
