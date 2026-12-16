@@ -16,13 +16,12 @@ from mcp import Client, StdioServerParameters
 from mcp.client.extension import advertise
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import Request, RequestParams, Result
-from yamcps import RagContext
 from yamcps.connectors import load
 from yamcps.onboarding import initialize_vault
-from yamcps.rag import Document, Index
 from yamcps.server import create_server
 from yamcps.skills import GetSkillParams
 from yamcps.vault import Vault
+from yamcps_core_rag import Document, Index, RagConnector, RagSource
 
 from yamcps_extras import ExtrasConnector
 
@@ -264,37 +263,29 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
             / "assets"
             / "plugin-template.md"
         )
-        recipe = asset.read_text(encoding="utf-8").split(
-            "### Backend détenu par le plugin (yamcps 0.3)", 1
-        )[1]
+        recipe = asset.read_text(encoding="utf-8").split("### Backend détenu par le plugin", 1)[1]
         code = re.search(r"```python\n(.*?)```", recipe, re.DOTALL).group(1)
-        namespace = {}
-        exec(compile(code, str(asset), "exec"), namespace)
-
-        class Weather:
-            id = "weather"
-
-            def rag_config(self):
-                return namespace["config"]
-
-            def configure_rag(self, context: RagContext):
-                self.rag = context
-
-            def register(self, server):
-                @server.tool()
-                def weather_search(query: str) -> list[str]:
-                    return [hit.source_uri for hit in self.rag.index.search(query, "example")]
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "weather.sqlite3"
-            weather = Weather()
-            with (
-                patch.dict("os.environ", {"YAMCPS_RAG_DIR": directory}),
-                patch("yamcps.server.load", return_value=[ExtrasConnector(), weather]),
-            ):
+            namespace = {}
+            with patch.dict("os.environ", {"YAMCPS_RAG_DIR": directory}):
+                exec(compile(code, str(asset), "exec"), namespace)
+
+            class Weather:
+                id = "weather"
+
+                def rag_sources(self):
+                    return [RagSource("guide", corpus="example", context=namespace["rag"])]
+
+                def register(self, server):
+                    pass
+
+            connectors = [ExtrasConnector(), Weather(), RagConnector()]
+            with patch("yamcps.server.load", return_value=connectors):
                 server = create_server(config_values={}, secret_values={})
             self.assertFalse(path.exists())
-            weather.rag.index.sync(
+            namespace["rag"].index.sync(
                 "example",
                 [
                     Document(
@@ -310,9 +301,10 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(
                     len((await client.list_resources()).resources), bundled_resource_count()
                 )
-                result = await client.call_tool("weather_search", {"query": "evidence"})
+                result = await client.call_tool("rag_search", {"query": "evidence"})
                 self.assertFalse(result.is_error)
                 self.assertIn("weather://source/example/guide/1", str(result.structured_content))
+                self.assertIn("weather/guide", str(result.structured_content))
 
     @unittest.skipUnless(importlib.util.find_spec("yamcps_docs"), "Optional cross-repo docs plugin")
     async def test_coexists_with_configured_docs_and_lazy_rag(self):
@@ -333,7 +325,7 @@ class ExtrasIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 )
                 skill = await client.read_resource("skill://extras-develop-plugin/SKILL.md")
                 self.assertIn("required_configs()", skill.contents[0].text)
-                self.assertIn("yamcps.rag", skill.contents[0].text)
+                self.assertIn("yamcps-core-rag", skill.contents[0].text)
                 self.assertFalse(path.exists())
                 Index(path).sync(
                     "example",

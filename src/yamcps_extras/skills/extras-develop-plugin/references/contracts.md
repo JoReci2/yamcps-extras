@@ -4,7 +4,8 @@
 
 - Compatibilité et imports
 - Convention de nommage des plugins
-- Logs et administration depuis 0.4.1 (et 0.5.0)
+- Points d’extension (0.6)
+- Logs et administration
 
 ## Compatibilité et imports
 
@@ -13,21 +14,22 @@ Appliquer l’environnement `.venv` obligatoire décrit dans
 Utiliser `.venv/bin/python` (Windows : `.venv\Scripts\python.exe`) ;
 réserver le Python système à la création de l’environnement.
 
-Référence de ce guide : yamcps **0.4.1** et les ajouts marqués **0.5.0**, Python ≥ 3.12
-et SDK `mcp>=2.3,<3`. Pour un nouveau projet ciblant ces recettes, déclarer
-`yamcps>=0.4.1,<0.6` dans les dépendances du plugin ; un projet qui utilise
-`yamcps.testing` ou qui est généré par `yamcps new-plugin` déclare `yamcps>=0.5.0,<0.6`.
+Référence de ce guide : yamcps **0.6**, Python ≥ 3.12 et SDK `mcp>=2.3,<3`. Déclarer
+`yamcps>=0.6,<0.7` dans les dépendances du plugin, et `yamcps-core-rag>=0.1,<0.2` s'il
+publie une source RAG.
 Vérifier les versions et imports dans l'environnement de développement ET celui du
 serveur cible. Une distribution ou un wheel fourni par l'administrateur suffit,
 sans sources du moteur :
 
 ```sh
 .venv/bin/python -c "from importlib.metadata import version; print(version('yamcps'), version('mcp'))"
-.venv/bin/python -c "from yamcps import ConfigSpec, ConnectorConfigs, RagConfig, RagContext; from yamcps.rag import RetrievalIndex"
+.venv/bin/python -c "from yamcps import Check, ConfigSpec, ConnectorConfigs, PeerConsumer"
+.venv/bin/python -c "from yamcps_core_rag import RagContext, RagSource"  # plugin source RAG
 ```
 
 Si une capacité manque, rester sur le contrat minimal ou obtenir un wheel du
-moteur qui la fournit ; ne pas inventer une API ni installer un package RAG séparé.
+moteur qui la fournit ; ne pas inventer une API. Le RAG s'obtient en installant
+`yamcps-core-rag`, jamais par des hooks du moteur.
 Sur un poste hors ligne, utiliser un répertoire de wheels compatibles avec Python
 et l'OS cibles : `.venv/bin/python -m pip install --no-index --find-links /chemin/wheels yamcps`.
 Sans accès au runtime distant, faire vérifier cette compatibilité par son opérateur.
@@ -37,39 +39,41 @@ Sans accès au runtime distant, faire vérifier cette compatibilité par son op�
 | Distribution / module / identifiant | `yamcps-weather` / `yamcps_weather` / `weather` ; noms kebab-case pour les identifiants, underscores pour les modules |
 | Découverte | Entry point dans `yamcps.connectors`, nom égal à `id`, valeur `module:classe_ou_factory` appelable sans argument |
 | Base obligatoire | `id: str`, `register(server: MCPServer) -> None` synchrone ; aucune classe mère yamcps imposée |
-| Version du contrat (0.5.0) | `api_version = 1` sur la classe et mot-clé `yamcps-api-1` dans `pyproject.toml` ; absent, le moteur suppose 1 avec un avertissement, mais `yamcps.testing` l'exige ; ignoré par yamcps < 0.5 |
+| Version du contrat | `api_version = 1` sur la classe et mot-clé `yamcps-api-1` dans `pyproject.toml` ; absent, le moteur suppose 1 avec un avertissement, mais `yamcps.testing` l'exige |
 | Enregistrement | `from mcp.server import MCPServer` ; décorateurs `@server.tool()`, `@server.prompt()` ou `@server.resource("scheme://...")` ; handlers sync ou async |
 | Noms et collisions | Préfixer outils/prompts par `<id>_` (tirets de l'id remplacés par `_`) et choisir des URI propres ; doublons refusés |
 | Configs facultatives | Deux hooks synchrones : `required_configs() -> Iterable[ConfigSpec]`, `configure_configs(configs: ConnectorConfigs) -> None` |
 | Secrets facultatifs | `required_secrets() -> Iterable[SecretSpec]` pour l'assistant ; `configure(secrets: ConnectorSecrets) -> None` pour recevoir les valeurs |
-| Secrets conditionnels (0.4.0) | `required_secrets_for_configs(configs: ConnectorConfigs) -> Iterable[SecretSpec]`, sous-ensemble du catalogue `required_secrets()` |
-| RAG facultatif | Deux hooks synchrones : `rag_config() -> RagConfig`, `configure_rag(context: RagContext) -> None` |
+| Secrets conditionnels | `required_secrets_for_configs(configs: ConnectorConfigs) -> Iterable[SecretSpec]`, sous-ensemble du catalogue `required_secrets()` |
+| Source RAG facultative | `rag_sources() -> Iterable[RagSource]` synchrone et sans E/S, lu par le connecteur `rag` de `yamcps-core-rag` ; `rag_config()`/`configure_rag()` sont refusés depuis 0.6 |
+| Pairs facultatifs (0.6) | `configure_peers(peers: Mapping[str, Connector]) -> None` : vue en lecture seule des autres connecteurs chargés, après leur configuration et avant `register()` |
+| Diagnostic facultatif (0.6) | `doctor_checks() -> Iterable[Check]` synchrone, sans réseau ni secret, ajouté à `yamcps doctor` |
+| Commande CLI facultative (0.6) | Entry point `yamcps.cli` nommé comme la commande, cible `register(parser)` qui pose `parser.set_defaults(handler=...)` |
 | Skills facultatifs | `skill_roots() -> Iterable[Path]`, une racine par skill embarqué |
-| Démarrage 0.4.0 | Résolution des configs → sélection des secrets requis → résolution des secrets → injection secrets puis configs → RAG → catalogue des skills → handlers |
+| Démarrage | Résolution des configs → sélection des secrets requis → résolution des secrets → injection secrets puis configs → catalogue des skills → `configure_peers` → handlers |
 
 Les imports des capacités sont publics : `from yamcps import ConfigSpec,
-ConnectorConfigs, SecretSpec, ConnectorSecrets, RagConfig, RagContext`.
+ConnectorConfigs, SecretSpec, ConnectorSecrets, Check, Status, CommandError`.
 Pour la composition et les tests : `from yamcps.server import create_server`.
-Depuis yamcps 0.5.0, `yamcps.testing` fournit serveur et client en mémoire, faux coffre
-et `assert_plugin_contract(id)` pour vérifier ce contrat dans les tests du plugin.
+`yamcps.testing` fournit serveur et client en mémoire, faux coffre,
+`assert_plugin_contract(id)`, `run_cli(argv)` et `collect_doctor_checks(...)` pour vérifier
+ce contrat dans les tests du plugin.
 `yamcps connectors search <terme>` trouve les plugins `yamcps-*` publiés sur les dépôts
 configurés pour pip (PyPI ou dépôt interne) : publier un wheel `yamcps-<id>`, déclarer
 `yamcps` avec sa plage dans `dependencies` et le mot-clé `yamcps-api-<n>` assorti à
 `api_version`.
 `yamcps connectors install <id>` l'installe avec pip en gardant la version de yamcps en cours.
-Depuis 0.5.0, `yamcps new-plugin <id>` génère un projet autonome conforme à ce contrat
+`yamcps new-plugin <id>` génère un projet autonome conforme à ce contrat
 et `yamcps doctor --connector <id>` vérifie chargement, configs et secrets obligatoires.
-Pour les documents, l’index natif et le contrat de backend :
-`from yamcps.rag import Document, Index, RetrievalIndex`.
-Depuis yamcps 0.3.0, `RagConfig(index_factory=...)` permet un backend détenu par le
-plugin ; la factory reste paresseuse et possède sa configuration de modèle.
-`Index(..., source_namespace="weather")` et `Document(source_namespace="weather", ...)`
-permettent des citations propres au plugin. Le moteur n'ajoute aucun outil RAG ni
-ressource de citation automatiquement : les exposer dans le plugin si nécessaire.
+Pour la recherche documentaire, le plugin publie ses sources au connecteur `rag` :
+`from yamcps_core_rag import Document, Index, RagConfig, RagContext, RagSource,
+RetrievalIndex`. Le moteur n'ajoute aucun outil RAG ; `yamcps-core-rag` expose
+`rag_search` et les outils de citation, et le plugin garde son ingestion. Voir la
+recette RAG de l'asset, y compris la migration d'un plugin écrit pour yamcps ≤ 0.5.
 Le moteur ne fournit pas de sandbox pour le code des plugins.
 
-Le contrat est vérifié sur le [tag officiel v0.4.1](https://github.com/JoReci2/yamcps/blob/v0.4.1/CONTRIBUTING.md)
-et, pour les ajouts 0.5.0, sur le [tag officiel v0.5.0](https://github.com/JoReci2/yamcps/blob/v0.5.0/CONTRIBUTING.md).
+Le contrat est vérifié sur le [CONTRIBUTING du moteur](https://github.com/JoReci2/yamcps/blob/main/CONTRIBUTING.md)
+(tag `v0.6.0` une fois publié) et sur le [README de yamcps-core-rag](https://github.com/JoReci2/yamcps-core-rag/blob/main/README.md).
 Cette référence sert à la traçabilité ; les recettes nécessaires restent embarquées
 dans le modèle `assets/plugin-template.md` et ne nécessitent pas de consulter le dépôt du moteur.
 
@@ -117,12 +121,26 @@ consignes, clients, configurations et clés du vault avant tout renommage ; ne p
 supprimer silencieusement les valeurs existantes. Extras respecte déjà cette règle :
 `yamcps-extras` → `extras`, skills `extras-*`.
 
-## Logs et administration depuis 0.4.1 (et 0.5.0)
+## Points d’extension (0.6)
+
+Trois hooks génériques facultatifs, qui ne changent pas `api_version` :
+
+- `configure_peers(peers)` : pour un plugin qui orchestre les autres (routage,
+  agrégation). Détecter les capacités des pairs par `getattr`, ne jamais les modifier
+  ni appeler leur `register()`. C'est ainsi que `yamcps-core-rag` trouve les sources.
+- `doctor_checks()` : retourner des `Check(Status.OK|WARNING|ERROR, sujet, détail, correction)`.
+  Le moteur préfixe le sujet par l'identifiant ; le hook est appelé sans secrets ni
+  configurations injectés. Tester avec `yamcps.testing.collect_doctor_checks(connecteur)`.
+- Entry point `yamcps.cli` (`<commande> = "yamcps_<id>.cli:register"`) : seule la commande
+  tapée est importée ; une commande qui masque une commande intégrée est ignorée et
+  signalée par `doctor`. Lever `yamcps.CommandError` pour une erreur attendue (code 2).
+  Aide en anglais. Tester avec `yamcps.testing.run_cli([...])`.
+
+## Logs et administration
 
 Utiliser un logger `yamcps.connectors.<id>` sans configurer de handler ni son niveau,
 et conserver la propagation. La CLI gère stderr : INFO normalement, DEBUG avec
-`yamcps serve --connector <id> --debug` depuis 0.5.0 (`--verbose` en 0.4.1, option
-supprimée en 0.5.0). Depuis 0.5.0, les logs vont aussi dans `~/.config/yamcps/yamcps.log`
+`yamcps serve --connector <id> --debug`. Les logs vont aussi dans `~/.config/yamcps/yamcps.log`
 (`--log-path`, `--log-level`, `--log-rotation`). L’hôte configure les logs si le serveur
 est créé par l’API Python. Les bibliothèques tierces gardent leur niveau habituel.
 Ne jamais journaliser les valeurs de configuration, secrets, entrées/sorties
@@ -133,7 +151,4 @@ Pour documenter `configs list`, `configs edit` et `secrets edit`, et distinguer
 édition du catalogue complet et secrets actifs, suivre la recette de l’asset.
 Conserver des `ConfigSpec`/`SecretSpec` exacts et des descriptions utiles : la CLI
 s’appuie sur ces déclarations. Aucun hook supplémentaire n’est nécessaire.
-Un plugin existant limité au contrat 0.4.0 peut garder son minimum ; exiger 0.4.1
-s’il utilise `remove`/`expected` des stores. Les nouvelles commandes nécessitent
-un moteur 0.4.1 sur la machine de l’opérateur.
 

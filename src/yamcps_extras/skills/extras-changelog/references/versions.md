@@ -1,18 +1,48 @@
 # Évolutions du moteur yamcps
 
-Version de référence documentée : **0.5.0 stable**, distribution PyPI.
+Version de référence documentée : **0.6.0** (à sa publication sur PyPI).
 Ce repère ne désigne pas nécessairement la dernière version disponible. Cet historique synthétise
 les changements utiles aux plugins ; il ne prétend pas reproduire chaque commit.
 Les versions ci-dessous sont des releases du moteur, pas de yamcps-extras.
 
 ## Sommaire
 
+- 0.6.0 — RAG sorti du moteur, points d’extension des plugins
 - 0.5.0 — HTTP sécurisé, contrat versionné, kit de test et outillage
 - 0.4.1 — logs et édition interactive
 - 0.4.0 — secrets conditionnels
 - 0.3.0 — backends RAG détenus par les plugins
 - 0.2.0 — configuration et RAG intégrés
 - 0.1.0 — socle initial
+
+## 0.6.0 — RAG sorti du moteur, points d’extension des plugins
+
+Changements incompatibles pour les plugins RAG (`api_version` reste 1) :
+
+- `yamcps.rag`, `yamcps.RagConfig`, `yamcps.RagContext` et `yamcps.RagProvider` sont
+  supprimés. La recherche documentaire est le plugin `yamcps-core-rag`
+  (`yamcps_core_rag` reprend la bibliothèque à l’identique ; index SQLite compatibles).
+- Un connecteur qui déclare encore `rag_config()` ou `configure_rag()` est refusé au
+  chargement. Il publie désormais `rag_sources() -> Iterable[RagSource]`, lu par le
+  connecteur `rag` qui expose `rag_search`, `rag_get_passage`, `rag_get_document`,
+  `rag_status` et `rag_sources`.
+- `yamcps models download` devient `yamcps rag models download` ; l’extra
+  `yamcps[rag]` devient `yamcps-core-rag[embeddings]`.
+- `rag_dir=` est retiré de `create_test_server()` et `assert_plugin_contract()` :
+  utiliser la variable `YAMCPS_RAG_DIR` dans les tests.
+
+Ajouts (hooks facultatifs, sans changement d’`api_version`) :
+
+- `configure_peers(peers)` : vue en lecture seule des autres connecteurs chargés,
+  appelée après leur configuration et avant `register()`.
+- `doctor_checks() -> Iterable[Check]` : lignes propres au plugin dans `yamcps doctor`
+  (`Check` et `Status` publics).
+- Entry point `yamcps.cli` : commandes de premier niveau fournies par un plugin
+  (`register(parser)` + `set_defaults(handler=...)`, `CommandError`).
+- `yamcps.testing` : `run_cli(argv)` et `collect_doctor_checks(...)`.
+
+Impact : relever les plugins à `yamcps>=0.6,<0.7` ; migrer les plugins RAG vers
+`yamcps-core-rag` avant de les installer avec yamcps 0.6.
 
 ## 0.5.0 — HTTP sécurisé, contrat versionné, kit de test et outillage (3 décembre 2026)
 

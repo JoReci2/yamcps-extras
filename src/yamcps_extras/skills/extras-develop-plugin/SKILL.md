@@ -52,13 +52,11 @@ testés ou installés. Un client distant n’installe pas le plugin sur le serve
 
 ## Versions cibles et prérequis
 
-Les recettes ciblent yamcps 0.4.1 à 0.5.x, Python ≥3.12 et `mcp>=2.3,<3`.
-Pour une création avec ces recettes, déclarer `yamcps>=0.4.1,<0.6` ; un plugin
-existant limité aux contrats 0.4.0 peut conserver son minimum. Les commandes
-et paramètres propres à 0.4.1 exigent cette version sur la machine de l’opérateur.
-Les sections marquées 0.5.0 (`yamcps.testing`, `new-plugin`, `doctor`, `client`,
-token HTTP, `--debug`) exigent yamcps ≥ 0.5.0 ; garder leurs équivalents signalés
-pour 0.4.1 (`--verbose` en 0.4.1, fixtures écrites à la main).
+Les recettes ciblent yamcps 0.6.x, Python ≥3.12 et `mcp>=2.3,<3` ; déclarer
+`yamcps>=0.6,<0.7`. Depuis 0.6, le RAG n'est plus dans le moteur : il est fourni par
+le plugin `yamcps-core-rag` (`yamcps-core-rag>=0.1,<0.2`), et un connecteur qui déclare
+encore `rag_config()`/`configure_rag()` est refusé. Pour un plugin écrit pour
+yamcps ≤ 0.5, appliquer la migration décrite dans la recette RAG de l'asset.
 Ces versions sont des cibles de compatibilité, pas une affirmation sur la dernière
 stable. Vérifier le manifeste et les distributions installées avant de les utiliser.
 
@@ -68,7 +66,7 @@ tests et builds : `.venv/bin/python` (Windows : `.venv\Scripts\python.exe`).
 Réserver le Python système à sa création. Vérifier aussi la version sur le serveur
 cible ; sans accès, demander cette vérification à son opérateur et signaler la limite.
 Un wheel fourni par l’administrateur suffit ; sans capacité disponible, conserver
-le contrat minimal plutôt qu’inventer une API ou un package RAG séparé.
+le contrat minimal plutôt qu’inventer une API.
 
 ## Workflow
 
@@ -81,7 +79,7 @@ le contrat minimal plutôt qu’inventer une API ou un package RAG séparé.
    déclarées/installées. Choisir seulement les capacités nécessaires : outils,
    prompts, ressources, configurations, secrets, RAG ou skills. Pour un changement
    existant, exécuter les tests concernés avant l’édition si possible.
-3. **Préparer les fichiers.** Pour une création avec yamcps ≥ 0.5.0, générer le
+3. **Préparer les fichiers.** Pour une création, générer le
    squelette avec `.venv/bin/yamcps new-plugin <id>` (dossier existant jamais
    écrasé), puis le comparer au projet minimal de l’asset. Sinon, copier les fichiers du projet
    minimal dans l’espace de travail autorisé et adapter ensemble distribution,
@@ -98,10 +96,10 @@ le contrat minimal plutôt qu’inventer une API ou un package RAG séparé.
 6. **Valider et corriger.** Exécuter la procédure de validation de l’asset : entry
    point, tests unittest/MCP mémoire et stdio, contrôles Python, couverture >80 %,
    wheel/sdist et installation du wheel hors sources sans PYTHONPATH vers le projet.
-   Avec yamcps ≥ 0.5.0, vérifier le contrat avec `yamcps.testing.assert_plugin_contract`
+   Vérifier le contrat avec `yamcps.testing.assert_plugin_contract`
    et l’installation avec `.venv/bin/yamcps doctor --connector <id>`.
-   Tester HTTP sur loopback si ce transport est concerné (token Bearer requis
-   depuis 0.5.0, voir l’asset), ainsi que collisions,
+   Tester HTTP sur loopback si ce transport est concerné (token Bearer requis,
+   voir l’asset), ainsi que collisions,
    erreurs et régressions pertinentes. En cas d’échec, identifier sa cause, revenir
    à l’étape 3 ou 4, puis relancer les contrôles affectés. Ne pas compter zéro test
    collecté comme un succès ; signaler tout contrôle impossible.
@@ -118,10 +116,11 @@ le contrat minimal plutôt qu’inventer une API ou un package RAG séparé.
 | Plugin minimal | Projet minimal complet ; `id` et `register()` synchrones, entry point sans argument |
 | Skills seuls | Projet minimal complet ; retirer le handler, garder `register()` vide et adapter les tests |
 | Configuration et secrets | Recette configurations et secrets ; champs locaux, clés normalisées par le moteur, vault distinct du fichier en clair |
-| Secrets conditionnels | Recette 0.4.0 ; sélectionner depuis les configs résolues avant injection, sans dépendre de `configure_configs()` |
+| Secrets conditionnels | Recette secrets conditionnels ; sélectionner depuis les configs résolues avant injection, sans dépendre de `configure_configs()` |
 | Plusieurs services sélectionnables | Exemple ARR final ; valider la sélection et filtrer soi-même outils et racines de skills |
-| Logs et administration | Recette 0.4.1 (`--debug` en 0.5.0) ; logger du connecteur sans handler ni niveau local, catalogue complet distinct des secrets actifs |
-| RAG natif | Recette RAG ; index paresseux, ingestion séparée et snapshot complet potentiellement destructif |
+| Logs et administration | Recette logs et administration ; logger du connecteur sans handler ni niveau local, catalogue complet distinct des secrets actifs |
+| Recherche documentaire (RAG) | Recette source RAG ; `rag_sources()` sans E/S, `RagContext` paresseux, ingestion par le plugin et snapshot complet potentiellement destructif |
+| Diagnostic ou commande CLI propre au plugin | Référence de contrats, points d’extension 0.6 ; `doctor_checks()` synchrone, entry point `yamcps.cli` |
 | Backend RAG du plugin | Sous-section Backend détenu par le plugin ; factory synchrone, concurrence et atomicité, citations explicitement exposées |
 | Livraison hors ligne | Installation/validation ; wheels et dépendances compatibles, build sans isolation si prérequis fournis |
 
